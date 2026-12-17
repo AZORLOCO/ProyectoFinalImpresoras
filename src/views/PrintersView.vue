@@ -99,6 +99,10 @@ onMounted(async () => {
         <span class="brand-mark small">A3D</span>
         <span>AZORLOCO3D <small>IMPRESORAS</small></span>
       </a>
+      <nav class="main-nav">
+        <a class="active" href="/dashboard">Impresoras</a>
+        <a href="/filaments">Filamentos</a>
+      </nav>
       <div class="user-area">
         <span>{{ user.user?.email }}</span>
         <button class="outline small-btn" @click="logout">Cerrar sesión</button>
@@ -200,3 +204,10 @@ onMounted(async () => {
     </main>
   </div>
 </template>
+
+<style scoped>
+.main-nav{display:flex;gap:8px;align-items:center;margin-left:28px}
+.main-nav a{color:inherit;text-decoration:none;padding:9px 13px;border-radius:9px;font-weight:600}
+.main-nav a.active{background:#e9eefc;color:#2449a6}
+@media(max-width:760px){.main-nav{margin:8px 0;order:3;width:100%}.topbar{flex-wrap:wrap}}
+</style>
