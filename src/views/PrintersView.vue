@@ -11,10 +11,31 @@ const router = useRouter()
 const showForm = ref(false)
 const editingId = ref(null)
 const saving = ref(false)
-const form = reactive({ name: '', model: '', technology: 'FDM' })
+
+const maintenanceTasks = [
+  { id: 'clean_bed', label: 'Limpiar la cama de impresión' },
+  { id: 'clean_nozzle', label: 'Limpiar la boquilla' },
+  { id: 'check_belts', label: 'Revisar las correas' },
+  { id: 'lubricate_axes', label: 'Lubricar los ejes' },
+  { id: 'clean_fans', label: 'Limpiar ventiladores' },
+]
+
+const form = reactive({
+  name: '',
+  model: '',
+  technology: 'FDM',
+  hours_used: 0,
+  maintenance_done: [],
+})
 
 function resetForm() {
-  Object.assign(form, { name: '', model: '', technology: 'FDM' })
+  Object.assign(form, {
+    name: '',
+    model: '',
+    technology: 'FDM',
+    hours_used: 0,
+    maintenance_done: [],
+  })
   editingId.value = null
   showForm.value = false
 }
@@ -24,6 +45,10 @@ function editPrinter(printer) {
     name: printer.name,
     model: printer.model || '',
     technology: printer.technology || 'FDM',
+    hours_used: Number(printer.hours_used) || 0,
+    maintenance_done: Array.isArray(printer.maintenance_done)
+      ? [...printer.maintenance_done]
+      : [],
   })
   editingId.value = printer.id
   showForm.value = true
@@ -32,7 +57,12 @@ function editPrinter(printer) {
 async function savePrinter() {
   saving.value = true
   try {
-    await store.savePrinter({ ...form, id: editingId.value })
+    await store.savePrinter({
+      ...form,
+      hours_used: Number(form.hours_used) || 0,
+      maintenance_done: [...form.maintenance_done],
+      id: editingId.value,
+    })
     resetForm()
   } catch {}
   finally {
@@ -44,6 +74,10 @@ async function removePrinter(printer) {
   if (confirm(`¿Eliminar «${printer.name}»?`)) {
     try { await store.deletePrinter(printer.id) } catch {}
   }
+}
+
+function maintenanceCount(printer) {
+  return Array.isArray(printer.maintenance_done) ? printer.maintenance_done.length : 0
 }
 
 async function logout() {
@@ -101,6 +135,19 @@ onMounted(async () => {
               <option>Otra</option>
             </select>
           </label>
+          <label>Horas de uso
+            <input v-model.number="form.hours_used" type="number" min="0" step="0.1" placeholder="0">
+          </label>
+
+          <fieldset class="maintenance-field full">
+            <legend>Mantenimiento</legend>
+            <p class="muted">Marca las tareas que ya has realizado.</p>
+            <label v-for="task in maintenanceTasks" :key="task.id" class="maintenance-option">
+              <input v-model="form.maintenance_done" type="checkbox" :value="task.id">
+              <span>{{ task.label }}</span>
+            </label>
+          </fieldset>
+
           <div class="form-actions full">
             <button type="button" class="outline" @click="resetForm">Cancelar</button>
             <button class="primary" :disabled="saving">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
@@ -121,12 +168,23 @@ onMounted(async () => {
         </div>
         <div v-else class="table-wrap">
           <table>
-            <thead><tr><th>Nombre</th><th>Modelo</th><th>Tecnología</th><th>Acciones</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Modelo</th>
+                <th>Tecnología</th>
+                <th>Horas de uso</th>
+                <th>Mantenimiento</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
             <tbody>
               <tr v-for="printer in store.printers" :key="printer.id">
                 <td><strong>{{ printer.name }}</strong></td>
                 <td>{{ printer.model || '—' }}</td>
                 <td>{{ printer.technology }}</td>
+                <td>{{ Number(printer.hours_used) || 0 }} h</td>
+                <td>{{ maintenanceCount(printer) }} / {{ maintenanceTasks.length }} tareas</td>
                 <td>
                   <div class="actions">
                     <button class="outline small-btn" @click="editPrinter(printer)">Editar</button>

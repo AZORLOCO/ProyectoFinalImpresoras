@@ -27,6 +27,10 @@ export const usePrinterStore = defineStore('printer', {
         name: printer.name,
         model: printer.model || '',
         technology: printer.technology,
+        hours_used: Number(printer.hours_used) || 0,
+        maintenance_done: Array.isArray(printer.maintenance_done)
+          ? [...printer.maintenance_done]
+          : [],
       }
       const request = printer.id
         ? supabase.from('printers').update(values).eq('id', printer.id).select().single()
